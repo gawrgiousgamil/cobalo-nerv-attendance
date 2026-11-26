@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#2b0307" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Cobalo Nerv Attendance" />
+  <link rel="manifest" href="manifest.json" />
+  <title>Cobalo Nerv Attendance</title>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: radial-gradient(circle at top, #5a070f 0%, #2b0307 55%, #120002 100%);
+      color: #f3dfb0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+    }
+    .card {
+      width: 100%;
+      max-width: 420px;
+      background: rgba(25, 2, 5, 0.72);
+      border: 1.5px solid #c89b4b;
+      border-radius: 20px;
+      padding: 28px 22px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), inset 0 0 25px rgba(216, 175, 96, 0.08);
+    }
+    .emblem {
+      width: 68px;
+      height: 68px;
+      margin: 0 auto 12px;
+      border-radius: 50%;
+      border: 2px solid #d8af60;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle, #4a060c, #1c0103);
+      font-size: 28px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 28px;
+      letter-spacing: 1px;
+      background: linear-gradient(180deg, #f5dfa2, #c89b4b);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      font-weight: 800;
+    }
+    .subtitle {
+      margin: 4px 0 26px;
+      font-size: 13px;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      color: #d8af60;
+      opacity: 0.9;
+    }
+    .btn {
+      width: 100%;
+      padding: 18px 20px;
+      border-radius: 14px;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      cursor: pointer;
+      border: none;
+      margin-bottom: 14px;
+      transition: transform 0.12s ease, opacity 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-scan {
+      background: linear-gradient(135deg, #e8c978 0%, #c89b4b 55%, #9c6f24 100%);
+      color: #240205;
+      box-shadow: 0 8px 24px rgba(200, 155, 75, 0.35);
+    }
+    .btn-sheet {
+      background: transparent;
+      color: #e8c978;
+      border: 1.5px solid #c89b4b;
+      margin-bottom: 0;
+    }
+    #scannerModal {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 0, 2, 0.96);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 20;
+    }
+    #reader {
+      width: 100%;
+      max-width: 360px;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 2px solid #d8af60;
+    }
+    .close-scan {
+      margin-top: 20px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #f3dfb0;
+      border: 1px solid #c89b4b;
+      padding: 12px 28px;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    #resultOverlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(12, 0, 2, 0.94);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      z-index: 30;
+    }
+    /* Animated Green Checkmark */
+    .checkmark-svg {
+      width: 110px;
+      height: 110px;
+      margin-bottom: 18px;
+    }
+    .checkmark-circle {
+      stroke: #28c76f;
+      stroke-width: 4;
+      stroke-dasharray: 166;
+      stroke-dashoffset: 166;
+      fill: none;
+      animation: stroke 0.5s cubic-bezier(0.65, 0, 0.45, 1) forwards;
+    }
+    .checkmark-check {
+      stroke: #28c76f;
+      stroke-width: 5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 48;
+      stroke-dashoffset: 48;
+      fill: none;
+      animation: stroke 0.35s cubic-bezier(0.65, 0, 0.45, 1) 0.45s forwards;
+    }
+    @keyframes stroke { to { stroke-dashoffset: 0; } }
+    .status-icon { font-size: 74px; margin-bottom: 14px; }
+    .result-title { font-size: 24px; font-weight: 800; margin: 0 0 8px; }
+    .result-sub { font-size: 17px; color: #f3dfb0; margin: 0 0 26px; }
+    .spinner {
+      width: 54px;
+      height: 54px;
+      border: 5px solid rgba(232, 201, 120, 0.25);
+      border-top-color: #e8c978;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin-bottom: 16px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="emblem">✦</div>
+    <h1>Cobalo Nerv</h1>
+    <div class="subtitle">Attendance</div>
+
+    <button class="btn btn-scan" id="scanBtn">📷 SCAN</button>
+    <button class="btn btn-sheet" id="sheetBtn">📊 Go to the sheet</button>
+  </div>
+
+  <!-- Live Camera Scanner -->
+  <div id="scannerModal">
+    <div id="reader"></div>
+    <button class="close-scan" id="closeScanBtn">Close Camera</button>
+  </div>
+
+  <!-- Verification & Green Checkmark Overlay -->
+  <div id="resultOverlay"></div>
+
+  <script>
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwRL_NXpWfH_MGbhQyi8Vdkt8gQZh7-g6StXxp0_9cl2--0kIngra8IrgWuobKjgMA2Aw/exec';
+    const GOOGLE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1I-9TnvKgIuVqYEhq6flbaH_Ho8EW52Mb2fD95n6edGk/edit?gid=0#gid=0';
+
+    let html5QrCode = null;
+    let isProcessing = false;
+
+    const scannerModal = document.getElementById('scannerModal');
+    const resultOverlay = document.getElementById('resultOverlay');
+
+    document.getElementById('sheetBtn').addEventListener('click', () => {
+      window.open(GOOGLE_SHEET_URL, '_blank');
+    });
+
+    document.getElementById('scanBtn').addEventListener('click', startScanner);
+    document.getElementById('closeScanBtn').addEventListener('click', stopScanner);
+
+    async function startScanner() {
+      isProcessing = false;
+      scannerModal.style.display = 'flex';
+      if (!html5QrCode) {
+        html5QrCode = new Html5Qrcode('reader');
+      }
+      try {
+        await html5QrCode.start(
+          { facingMode: 'environment' },
+          { fps: 10, qrbox: { width: 240, height: 240 } },
+          onScanSuccess
+        );
+      } catch (err) {
+        scannerModal.style.display = 'none';
+        alert('Camera permission is required to scan QR codes. Please allow camera access in your browser settings.');
+      }
+    }
+
+    async function stopScanner() {
+      if (html5QrCode && html5QrCode.isScanning) {
+        await html5QrCode.stop();
+      }
+      scannerModal.style.display = 'none';
+    }
+
+    async function onScanSuccess(decodedText) {
+      if (isProcessing) return;
+      isProcessing = true;
+      await stopScanner();
+
+      // Show verifying spinner until Google Sheet confirms the checkbox was checked
+      resultOverlay.style.display = 'flex';
+      resultOverlay.innerHTML = `
+        <div class="spinner"></div>
+        <div class="result-title" style="color:#e8c978;">Verifying Ticket...</div>
+        <div class="result-sub">Updating live attendance sheet</div>
+      `;
+
+      try {
+        const response = await fetch(APPS_SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ code: decodedText })
+        });
+        const data = await response.json();
+
+        if (data.status === 'success') {
+          resultOverlay.innerHTML = `
+            <svg class="checkmark-svg" viewBox="0 0 52 52">
+              <circle class="checkmark-circle" cx="26" cy="26" r="24"/>
+              <path class="checkmark-check" d="M14 27l7 7 16-16"/>
+            </svg>
+            <div class="result-title" style="color:#28c76f;">Check-In Confirmed</div>
+            <div class="result-sub">${data.name}<br><strong>${data.ticketType}</strong></div>
+            <button class="btn btn-scan" style="max-width:260px;" onclick="closeResult()">Done</button>
+          `;
+        } else if (data.status === 'already_checked') {
+          resultOverlay.innerHTML = `
+            <div class="status-icon">⚠️</div>
+            <div class="result-title" style="color:#ff9f43;">Already Checked In</div>
+            <div class="result-sub">${data.name}<br><strong>${data.ticketType}</strong> was already scanned.</div>
+            <button class="btn btn-sheet" style="max-width:260px;" onclick="closeResult()">Close</button>
+          `;
+        } else {
+          resultOverlay.innerHTML = `
+            <div class="status-icon">❌</div>
+            <div class="result-title" style="color:#ea5455;">Invalid Ticket</div>
+            <div class="result-sub">This QR code is not registered on the attendance sheet.</div>
+            <button class="btn btn-sheet" style="max-width:260px;" onclick="closeResult()">Close</button>
+          `;
+        }
+      } catch (err) {
+        resultOverlay.innerHTML = `
+          <div class="status-icon">📡</div>
+          <div class="result-title" style="color:#ea5455;">Connection Error</div>
+          <div class="result-sub">Could not reach the Google Sheet. Check your internet and try again.</div>
+          <button class="btn btn-sheet" style="max-width:260px;" onclick="closeResult()">Close</button>
+        `;
+      }
+    }
+
+    function closeResult() {
+      resultOverlay.style.display = 'none';
+      isProcessing = false;
+    }
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>

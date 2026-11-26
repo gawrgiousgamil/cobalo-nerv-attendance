@@ -1,0 +1,15 @@
+{
+  "name": "Cobalo Nerv Attendance",
+  "short_name": "Cobalo Nerv",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#2b0307",
+  "theme_color": "#2b0307",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/1055/1055683.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
