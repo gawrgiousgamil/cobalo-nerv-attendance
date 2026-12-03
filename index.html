@@ -7,6 +7,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Cobalo Nerv Attendance" />
+  <link rel="icon" type="image/png" href="icon.png" />
+  <link rel="apple-touch-icon" href="icon.png" />
   <link rel="manifest" href="manifest.json" />
   <title>Cobalo Nerv Attendance</title>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
@@ -22,33 +24,31 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 24px;
+      padding: 20px;
       text-align: center;
     }
     .card {
       width: 100%;
       max-width: 420px;
-      background: rgba(25, 2, 5, 0.72);
+      background: rgba(25, 2, 5, 0.76);
       border: 1.5px solid #c89b4b;
       border-radius: 20px;
-      padding: 28px 22px;
+      padding: 26px 20px;
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), inset 0 0 25px rgba(216, 175, 96, 0.08);
     }
-    .emblem {
-      width: 68px;
-      height: 68px;
+    .app-logo {
+      width: 72px;
+      height: 72px;
       margin: 0 auto 12px;
-      border-radius: 50%;
+      border-radius: 18px;
       border: 2px solid #d8af60;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: radial-gradient(circle, #4a060c, #1c0103);
-      font-size: 28px;
+      object-fit: cover;
+      background: #1c0103;
+      display: block;
     }
     h1 {
       margin: 0;
-      font-size: 28px;
+      font-size: 27px;
       letter-spacing: 1px;
       background: linear-gradient(180deg, #f5dfa2, #c89b4b);
       -webkit-background-clip: text;
@@ -56,16 +56,42 @@
       font-weight: 800;
     }
     .subtitle {
-      margin: 4px 0 26px;
+      margin: 4px 0 20px;
       font-size: 13px;
       letter-spacing: 2.5px;
       text-transform: uppercase;
       color: #d8af60;
       opacity: 0.9;
     }
+    /* 3 Live Attendance Counters */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+    .stat-box {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(200, 155, 75, 0.45);
+      border-radius: 12px;
+      padding: 12px 6px;
+    }
+    .stat-num {
+      font-size: 24px;
+      font-weight: 800;
+      color: #f5dfa2;
+      line-height: 1.1;
+    }
+    .stat-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #d8af60;
+      margin-top: 5px;
+    }
     .btn {
       width: 100%;
-      padding: 18px 20px;
+      padding: 17px 20px;
       border-radius: 14px;
       font-size: 17px;
       font-weight: 700;
@@ -123,7 +149,7 @@
     #resultOverlay {
       position: fixed;
       inset: 0;
-      background: rgba(12, 0, 2, 0.94);
+      background: rgba(12, 0, 2, 0.95);
       display: none;
       flex-direction: column;
       align-items: center;
@@ -131,7 +157,13 @@
       padding: 24px;
       z-index: 30;
     }
-    /* Animated Green Checkmark */
+    .result-actions {
+      width: 100%;
+      max-width: 280px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
     .checkmark-svg {
       width: 110px;
       height: 110px;
@@ -158,7 +190,7 @@
     @keyframes stroke { to { stroke-dashoffset: 0; } }
     .status-icon { font-size: 74px; margin-bottom: 14px; }
     .result-title { font-size: 24px; font-weight: 800; margin: 0 0 8px; }
-    .result-sub { font-size: 17px; color: #f3dfb0; margin: 0 0 26px; }
+    .result-sub { font-size: 17px; color: #f3dfb0; margin: 0 0 26px; line-height: 1.45; }
     .spinner {
       width: 54px;
       height: 54px;
@@ -173,9 +205,24 @@
 </head>
 <body>
   <div class="card">
-    <div class="emblem">✦</div>
+    <img src="icon.png" alt="Cobalo Nerv" class="app-logo" onerror="this.style.display='none'" />
     <h1>Cobalo Nerv</h1>
     <div class="subtitle">Attendance</div>
+
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="stat-num" id="statTotal">-</div>
+        <div class="stat-label">Attendance</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" id="statDouble">-</div>
+        <div class="stat-label">Double</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" id="statSingle">-</div>
+        <div class="stat-label">Single</div>
+      </div>
+    </div>
 
     <button class="btn btn-scan" id="scanBtn">📷 SCAN</button>
     <button class="btn btn-sheet" id="sheetBtn">📊 Go to the sheet</button>
@@ -187,7 +234,7 @@
     <button class="close-scan" id="closeScanBtn">Close Camera</button>
   </div>
 
-  <!-- Verification & Green Checkmark Overlay -->
+  <!-- Verification & Result Overlay -->
   <div id="resultOverlay"></div>
 
   <script>
@@ -200,6 +247,26 @@
     const scannerModal = document.getElementById('scannerModal');
     const resultOverlay = document.getElementById('resultOverlay');
 
+    function updateStatsUI(stats) {
+      if (!stats) return;
+      document.getElementById('statTotal').innerText = stats.total;
+      document.getElementById('statDouble').innerText = stats.doubleCount;
+      document.getElementById('statSingle').innerText = stats.singleCount;
+    }
+
+    async function fetchStats() {
+      try {
+        const res = await fetch(APPS_SCRIPT_URL);
+        const data = await res.json();
+        if (data && data.stats) updateStatsUI(data.stats);
+      } catch (e) {
+        // Silent retry on next action
+      }
+    }
+
+    // Load live counters when app opens
+    fetchStats();
+
     document.getElementById('sheetBtn').addEventListener('click', () => {
       window.open(GOOGLE_SHEET_URL, '_blank');
     });
@@ -209,6 +276,7 @@
 
     async function startScanner() {
       isProcessing = false;
+      resultOverlay.style.display = 'none';
       scannerModal.style.display = 'flex';
       if (!html5QrCode) {
         html5QrCode = new Html5Qrcode('reader');
@@ -232,12 +300,20 @@
       scannerModal.style.display = 'none';
     }
 
+    function actionButtonsHTML() {
+      return `
+        <div class="result-actions">
+          <button class="btn btn-scan" style="margin-bottom:0;" onclick="scanAgain()">📷 Scan Again</button>
+          <button class="btn btn-sheet" onclick="goHome()">🏠 Home Page</button>
+        </div>
+      `;
+    }
+
     async function onScanSuccess(decodedText) {
       if (isProcessing) return;
       isProcessing = true;
       await stopScanner();
 
-      // Show verifying spinner until Google Sheet confirms the checkbox was checked
       resultOverlay.style.display = 'flex';
       resultOverlay.innerHTML = `
         <div class="spinner"></div>
@@ -252,6 +328,7 @@
           body: JSON.stringify({ code: decodedText })
         });
         const data = await response.json();
+        if (data.stats) updateStatsUI(data.stats);
 
         if (data.status === 'success') {
           resultOverlay.innerHTML = `
@@ -261,21 +338,21 @@
             </svg>
             <div class="result-title" style="color:#28c76f;">Check-In Confirmed</div>
             <div class="result-sub">${data.name}<br><strong>${data.ticketType}</strong></div>
-            <button class="btn btn-scan" style="max-width:260px;" onclick="closeResult()">Done</button>
+            ${actionButtonsHTML()}
           `;
         } else if (data.status === 'already_checked') {
           resultOverlay.innerHTML = `
             <div class="status-icon">⚠️</div>
-            <div class="result-title" style="color:#ff9f43;">Already Checked In</div>
-            <div class="result-sub">${data.name}<br><strong>${data.ticketType}</strong> was already scanned.</div>
-            <button class="btn btn-sheet" style="max-width:260px;" onclick="closeResult()">Close</button>
+            <div class="result-title" style="color:#ff9f43;">Already Scanned Before</div>
+            <div class="result-sub">${data.name}<br><strong>${data.ticketType}</strong> was already checked in.</div>
+            ${actionButtonsHTML()}
           `;
         } else {
           resultOverlay.innerHTML = `
             <div class="status-icon">❌</div>
             <div class="result-title" style="color:#ea5455;">Invalid Ticket</div>
             <div class="result-sub">This QR code is not registered on the attendance sheet.</div>
-            <button class="btn btn-sheet" style="max-width:260px;" onclick="closeResult()">Close</button>
+            ${actionButtonsHTML()}
           `;
         }
       } catch (err) {
@@ -283,14 +360,19 @@
           <div class="status-icon">📡</div>
           <div class="result-title" style="color:#ea5455;">Connection Error</div>
           <div class="result-sub">Could not reach the Google Sheet. Check your internet and try again.</div>
-          <button class="btn btn-sheet" style="max-width:260px;" onclick="closeResult()">Close</button>
+          ${actionButtonsHTML()}
         `;
       }
     }
 
-    function closeResult() {
+    function scanAgain() {
+      startScanner();
+    }
+
+    function goHome() {
       resultOverlay.style.display = 'none';
       isProcessing = false;
+      fetchStats();
     }
 
     if ('serviceWorker' in navigator) {
